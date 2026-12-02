@@ -6,6 +6,8 @@ import { FC, useEffect, useRef, useState } from "react"
 
 interface Case extends Testimony {
   video: string
+  /** Still shown until the video loads, which is only once it's in view. */
+  poster: string
 }
 
 /* Append new testimonies here as they are recorded. The row is a scroller:
@@ -17,21 +19,24 @@ const CASES: Case[] = [
     name: "Julia Muller",
     role: "Gerente",
     company: "Frigorífico Frispar",
-    video: "/testimonies/1.webm",
+    video: "/testimonies/1.mp4",
+    poster: "/testimonies/1.jpg",
   },
   {
     product: "Consultoria Eficiência",
     name: "Jaisson Moschen",
     role: "Sócio",
     company: "RecycleBR",
-    video: "/testimonies/2.webm",
+    video: "/testimonies/2.mp4",
+    poster: "/testimonies/2.jpg",
   },
   {
     product: "Sprint IAtiza",
     name: "Adenilson Zanelatto",
     role: "Presidente",
     company: "Cresol Conexão",
-    video: "/testimonies/3.webm",
+    video: "/testimonies/3.mp4",
+    poster: "/testimonies/3.jpg",
   },
   {
     product: "Eficiência comercial",
@@ -39,6 +44,7 @@ const CASES: Case[] = [
     role: "Gerente Comercial",
     company: "Baldissarelli",
     video: "/testimonies/4.mp4",
+    poster: "/testimonies/4.jpg",
   },
   {
     product: "IA, Processos e Pessoas",
@@ -46,6 +52,7 @@ const CASES: Case[] = [
     role: "Proprietário",
     company: "Viveiro Baldissarelli",
     video: "/testimonies/5.mp4",
+    poster: "/testimonies/5.jpg",
   },
   {
     product: "IAtiza Fit para processo de sucessão",
@@ -53,6 +60,7 @@ const CASES: Case[] = [
     role: "Sucessão",
     company: "Baldissarelli",
     video: "/testimonies/6.mp4",
+    poster: "/testimonies/6.jpg",
   },
   {
     product: "IAtização Coop",
@@ -60,6 +68,7 @@ const CASES: Case[] = [
     role: "Diretor Executivo",
     company: "Cresol Fronteiras",
     video: "/testimonies/7.mp4",
+    poster: "/testimonies/7.jpg",
   },
 ]
 
@@ -112,8 +121,10 @@ const CaseCard: FC<CaseCardProps> = ({ item, audible, onToggleSound }) => {
     if (video.current) video.current.muted = !audible
   }, [audible])
 
-  // With the list free to grow, only the cards actually on screen play;
-  // the ones scrolled out of the row sit paused instead of decoding for nothing.
+  // With the list free to grow, only the cards actually on screen play.
+  // Nothing is fetched before that either (preload="none" and no autoPlay
+  // below): the first play() is what starts the download, so a card scrolled
+  // out of the row, or a section not reached yet, costs just its poster.
   useEffect(() => {
     const el = video.current
     if (!el) return
@@ -134,7 +145,8 @@ const CaseCard: FC<CaseCardProps> = ({ item, audible, onToggleSound }) => {
         <video
           ref={video}
           src={item.video}
-          autoPlay
+          poster={item.poster}
+          preload="none"
           muted
           loop
           playsInline

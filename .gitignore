@@ -45,3 +45,6 @@ next-env.d.ts
 # generated on build by scripts/generate-llms.mjs
 /public/llms.txt
 /public/llms-full.txt
+
+# Source masters of the testimony videos (re-encoded copies live in public/)
+/originals/
