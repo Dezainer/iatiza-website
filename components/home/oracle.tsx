@@ -15,7 +15,7 @@ const Circles: FC<{ className?: string }> = ({ className }) => (
     viewBox="0 0 1204 1204"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    className={className}
+    className={`pointer-events-none ${className ?? ""}`}
   >
     <path
       d="M750.515 602C750.515 684.022 684.022 750.515 602 750.515C519.978 750.515 453.485 684.022 453.485 602C453.485 519.978 519.978 453.485 602 453.485C684.022 453.485 750.515 519.978 750.515 602Z"
@@ -552,7 +552,7 @@ const Backlight: FC = () => (
     viewBox="0 0 1011 865"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-3/5 blur-[156px]"
+    className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-3/5 blur-[156px]"
   >
     <mask id="path-1-inside-1_90_70" fill="white">
       <ellipse
@@ -578,7 +578,7 @@ const Fade: FC = () => (
     viewBox="0 0 470 726"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
-    className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/6 blur-[128px]"
+    className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/6 blur-[128px]"
   >
     <ellipse cx="235" cy="363" rx="235" ry="363" fill="#FEFEFE" />
   </svg>

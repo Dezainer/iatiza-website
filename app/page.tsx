@@ -8,6 +8,7 @@ import Hero from "@/components/home/hero"
 import { IntroGate } from "@/components/home/intro"
 import Method from "@/components/home/method"
 import Oracle from "@/components/home/oracle"
+import Quotes from "@/components/home/quotes"
 import Services from "@/components/home/services"
 import Team from "@/components/home/team"
 
@@ -30,6 +31,7 @@ export default function Home() {
         <div data-reveal="rest">
           <Method />
           <Cases />
+          <Quotes />
           <Oracle />
           <Services />
           <Team />
