@@ -33,6 +33,34 @@ const CASES: Case[] = [
     company: "Cresol Conexão",
     video: "/testimonies/3.webm",
   },
+  {
+    product: "Eficiência comercial",
+    name: "Valdocir Baldissarelli",
+    role: "Gerente Comercial",
+    company: "Baldissarelli",
+    video: "/testimonies/4.mp4",
+  },
+  {
+    product: "IA, Processos e Pessoas",
+    name: "Moacir Baldissarelli",
+    role: "Proprietário",
+    company: "Viveiro Baldissarelli",
+    video: "/testimonies/5.mp4",
+  },
+  {
+    product: "IAtiza Fit para processo de sucessão",
+    name: "Heloísa Baldissarelli",
+    role: "Sucessão",
+    company: "Baldissarelli",
+    video: "/testimonies/6.mp4",
+  },
+  {
+    product: "IAtização Coop",
+    name: "Maicon Reisdoefer",
+    role: "Diretor Executivo",
+    company: "Cresol Fronteiras",
+    video: "/testimonies/7.mp4",
+  },
 ]
 
 const BackgroundElement: FC = () => (

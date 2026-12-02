@@ -57,31 +57,63 @@ const Carousel = <T extends Testimony>({
   render,
 }: CarouselProps<T>) => {
   const track = useRef<HTMLUListElement>(null)
-  // Whether there is more to scroll towards each side, and which card the
-  // row is resting on (its name goes in the pill).
+  // Whether there is more to scroll towards each side.
   const [edges, setEdges] = useState({ start: false, end: false })
+  // The card the pill names. It is *not* derived from the scroll position:
+  // on desktop several cards are in view at once and the last ones can
+  // never reach the start (the row runs out first), so reading it off the
+  // scroll made it jump straight to the end. Instead the arrows move it one
+  // card at a time, scrolling only when that card isn't fully in view, and
+  // a swipe only nudges it back into whatever is left in view.
   const [current, setCurrent] = useState(0)
+  const settling = useRef<ReturnType<typeof setTimeout>>(undefined)
+
+  // The band cards count as "in view" in: the container, not the bled-out
+  // edges of the row.
+  const view = (el: HTMLUListElement) => {
+    const inset = parseFloat(getComputedStyle(el).paddingLeft) || 0
+    return {
+      inset,
+      from: el.scrollLeft + inset - 1,
+      to: el.scrollLeft + el.clientWidth - inset + 1,
+    }
+  }
+
+  const settle = useCallback(() => {
+    const el = track.current
+    if (!el) return
+    const { from, to } = view(el)
+    const cards = Array.from(el.children) as HTMLElement[]
+    const shown = cards
+      .map((card, index) => ({ card, index }))
+      .filter(
+        ({ card }) =>
+          card.offsetLeft >= from && card.offsetLeft + card.offsetWidth <= to,
+      )
+      .map(({ index }) => index)
+    if (!shown.length) return
+    setCurrent((current) =>
+      shown.includes(current)
+        ? current
+        : // The one still in view nearest to where it was.
+          shown.reduce((best, index) =>
+            Math.abs(index - current) < Math.abs(best - current) ? index : best,
+          ),
+    )
+  }, [])
 
   const update = useCallback(() => {
     const el = track.current
     if (!el) return
-    const end = el.scrollLeft + el.clientWidth < el.scrollWidth - 1
-    setEdges({ start: el.scrollLeft > 1, end })
-
-    // The card whose snap point is closest to where the row sits. The last
-    // ones can never snap to the start (the row runs out first), so the
-    // very end of the row always counts as the last card.
-    const cards = Array.from(el.children) as HTMLElement[]
-    if (!end && el.scrollLeft > 1) return setCurrent(cards.length - 1)
-    const inset = parseFloat(getComputedStyle(el).paddingLeft) || 0
-    const distance = (card: HTMLElement) =>
-      Math.abs(card.offsetLeft - inset - el.scrollLeft)
-    let closest = 0
-    cards.forEach((card, index) => {
-      if (distance(card) < distance(cards[closest])) closest = index
+    setEdges({
+      start: el.scrollLeft > 1,
+      end: el.scrollLeft + el.clientWidth < el.scrollWidth - 1,
     })
-    setCurrent(closest)
-  }, [])
+    // Only once the row stops, so an arrow's smooth scroll isn't second-
+    // guessed halfway through, while its card is still sliding in.
+    clearTimeout(settling.current)
+    settling.current = setTimeout(settle, 150)
+  }, [settle])
 
   useEffect(() => {
     const el = track.current
@@ -97,18 +129,31 @@ const Carousel = <T extends Testimony>({
     sync()
     const observer = new ResizeObserver(sync)
     observer.observe(el)
-    return () => observer.disconnect()
+    return () => {
+      observer.disconnect()
+      clearTimeout(settling.current)
+    }
   }, [update])
 
-  // One card at a time, landing on its snap point.
+  // One card at a time. The row only moves when that card isn't fully in
+  // view, and then lands on its snap point (or as near as the end allows).
   const step = (direction: 1 | -1) => {
     const el = track.current
     if (!el) return
-    const target = el.children[current + direction] as HTMLElement | undefined
+    const next = current + direction
+    const target = el.children[next] as HTMLElement | undefined
     if (!target) return
-    const inset = parseFloat(getComputedStyle(el).paddingLeft) || 0
-    el.scrollTo({ left: target.offsetLeft - inset, behavior: "smooth" })
+    setCurrent(next)
+    const { inset, from, to } = view(el)
+    const inView =
+      target.offsetLeft >= from &&
+      target.offsetLeft + target.offsetWidth <= to
+    if (!inView) {
+      el.scrollTo({ left: target.offsetLeft - inset, behavior: "smooth" })
+    }
   }
+
+  const scrollable = edges.start || edges.end
 
   return (
     /* The bottom margin on phones makes room for the pill's overhang at
@@ -120,7 +165,7 @@ const Carousel = <T extends Testimony>({
           the negative margin gives its slot back; 100svh less its 3rem
           height and a 1rem margin keeps it clear of the browser toolbars.
           On desktop it simply follows the row. */}
-      {(edges.start || edges.end) && (
+      {scrollable && (
         <div className="z-20 self-center flex items-center gap-2 w-full md:w-96 rounded-full bg-background p-1 shadow-[0_8px_32px_rgb(0_0_0/0.12)] max-md:sticky max-md:top-[calc(100svh-4rem)] max-md:-mb-12 md:order-last md:mt-6">
           <button
             type="button"
@@ -161,8 +206,20 @@ const Carousel = <T extends Testimony>({
           className="no-scrollbar relative flex gap-6 overflow-x-auto overscroll-x-contain snap-x snap-mandatory touch-pan-x touch-pan-y py-2 -mx-[calc(50vw-50%)] px-[calc(50vw-50%)]"
         >
           {items.map((item, index) => (
-            <li key={getKey(item)} className={`shrink-0 snap-start ${slideClassName}`}>
-              {render(item, index)}
+            <li
+              key={getKey(item)}
+              // Touching a card (to unmute it, say) makes it the named one.
+              onClickCapture={() => setCurrent(index)}
+              className={`shrink-0 snap-start ${slideClassName}`}
+            >
+              {/* On desktop, where several are in view, the named card is
+                  the full-size one, like the picked services. Scale rather
+                  than opacity: below 1 that would blind the glass. */}
+              <div
+                className={`h-full transition-transform duration-500 ${scrollable && index !== current ? "md:scale-95" : ""}`}
+              >
+                {render(item, index)}
+              </div>
             </li>
           ))}
         </ul>
